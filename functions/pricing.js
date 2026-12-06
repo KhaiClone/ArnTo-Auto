@@ -200,6 +200,34 @@ async function questQuote(client, userId, kind) {
     return ctv ? { price: ctv, reseller: true } : { price: regular, reseller: false };
 }
 
+/**
+ * Tài khoản ngân hàng đích cho QR của MỌI hệ thống thu tự động (Auto Panel,
+ * Auto Quest lẻ + tháng, Auto Badge, Deco Gift). Panel là nguồn (trang Pricing →
+ * Payment account), trả kèm trong /api/external/pricing. Panel sập hoặc owner
+ * chưa chọn tài khoản nào → lùi về BANK_* trong .env, để QR không bao giờ thiếu
+ * tài khoản mà ngừng bán. Dùng chung cache getPricing (60s), nên QR và embed
+ * trong cùng một lượt tạo đơn luôn cùng một tài khoản.
+ *
+ * @returns {Promise<{bankCode: string, bankAccount: string, bankHolder: string}>}
+ */
+async function paymentAccount(client) {
+    const s = client?.configs?.settings ?? {};
+    const env = { bankCode: s.bankCode ?? "", bankAccount: s.bankAccount ?? "", bankHolder: s.bankHolder ?? "" };
+    try {
+        const a = (await getPricing(client))?.paymentAccount;
+        if (a && a.bankCode && a.bankAccount && a.bankHolder) {
+            return {
+                bankCode: String(a.bankCode),
+                bankAccount: String(a.bankAccount),
+                bankHolder: String(a.bankHolder),
+            };
+        }
+    } catch {
+        // rơi xuống .env
+    }
+    return env;
+}
+
 function invalidate() {
     cache = { data: null, at: 0 };
     resellerCache.clear();
@@ -215,5 +243,6 @@ module.exports = {
     questMonthlyPrice,
     isReseller,
     questQuote,
+    paymentAccount,
     invalidate,
 };

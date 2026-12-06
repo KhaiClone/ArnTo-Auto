@@ -366,6 +366,9 @@ async function unlockPaymentIfPaid(client, payment) {
 
 function buildPaymentEmbed(client, payment, note) {
     const s = client.configs.settings;
+    // Tài khoản đã khoá vào đơn lúc tạo QR (vietQr trả về `account`). Đơn cũ
+    // chưa có → dùng .env như trước. Luôn khớp với tài khoản QR mã hoá.
+    const acc = payment.account || s;
     return {
         title: "Thanh toán quest",
         color: payment.status === "paid" ? 0x57f287 : 0x5865f2,
@@ -390,13 +393,13 @@ function buildPaymentEmbed(client, payment, note) {
             },
             {
                 name: "Chủ tài khoản",
-                value: `\`${s.bankHolder}\``,
+                value: `\`${acc.bankHolder}\``,
                 inline: false,
             },
-            { name: "Ngân hàng", value: `\`${s.bankCode}\``, inline: true },
+            { name: "Ngân hàng", value: `\`${acc.bankCode}\``, inline: true },
             {
                 name: "Số tài khoản",
-                value: `\`\`\`\n${s.bankAccount}\n\`\`\``,
+                value: `\`\`\`\n${acc.bankAccount}\n\`\`\``,
                 inline: false,
             },
             {
@@ -434,6 +437,7 @@ function buildPaymentActionRow(paymentId) {
 
 function buildMonthlyPaymentEmbed(client, payment, note) {
     const s = client.configs.settings;
+    const acc = payment.account || s; // xem buildPaymentEmbed
     return {
         title: "Gia hạn Auto Quest theo tháng",
         color: 0x9b59b6,
@@ -461,13 +465,13 @@ function buildMonthlyPaymentEmbed(client, payment, note) {
             },
             {
                 name: "Chủ tài khoản",
-                value: `\`${s.bankHolder}\``,
+                value: `\`${acc.bankHolder}\``,
                 inline: false,
             },
-            { name: "Ngân hàng", value: `\`${s.bankCode}\``, inline: true },
+            { name: "Ngân hàng", value: `\`${acc.bankCode}\``, inline: true },
             {
                 name: "Số tài khoản",
-                value: `\`\`\`\n${s.bankAccount}\n\`\`\``,
+                value: `\`\`\`\n${acc.bankAccount}\n\`\`\``,
                 inline: false,
             },
             {

@@ -653,6 +653,8 @@ function expireStale(client) {
 
 function paymentEmbed(client, payment, note) {
     const s = settings(client);
+    // Tài khoản đã khoá vào đơn lúc tạo QR (vietQr trả `account`); đơn cũ → .env.
+    const acc = payment.account || s;
     const open = payment.status === "pending";
     return {
         title: "Thanh toán Deco Gift",
@@ -671,9 +673,9 @@ function paymentEmbed(client, payment, note) {
             { name: "Tổng tiền", value: `\`${money(payment.total)}\`${payment.reseller ? " (giá CTV)" : ""}`, inline: true },
             ...(open
                 ? [
-                      { name: "Chủ tài khoản", value: `\`${s.bankHolder}\``, inline: true },
-                      { name: "Ngân hàng", value: `\`${s.bankCode}\``, inline: true },
-                      { name: "Số tài khoản", value: `\`\`\`\n${s.bankAccount}\n\`\`\``, inline: false },
+                      { name: "Chủ tài khoản", value: `\`${acc.bankHolder}\``, inline: true },
+                      { name: "Ngân hàng", value: `\`${acc.bankCode}\``, inline: true },
+                      { name: "Số tài khoản", value: `\`\`\`\n${acc.bankAccount}\n\`\`\``, inline: false },
                       { name: "Nội dung chuyển khoản", value: `\`\`\`\n${payment.transferCode}\n\`\`\``, inline: false },
                   ]
                 : []),

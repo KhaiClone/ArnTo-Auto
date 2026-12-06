@@ -12,14 +12,14 @@
 // trước, để khách vẫn có QR mà quét.
 
 const QRCode = require("qrcode");
+const { paymentAccount } = require("./pricing");
 
 const FETCH_TIMEOUT = 10000;
 const NAME = "qr.png";
 
-const vietQrUrl = (client, amount, transferCode) => {
-    const s = client.configs.settings;
-    return `https://api.vietqr.io/image/${s.bankCode}-${s.bankAccount}-compact.png?addInfo=${encodeURIComponent(transferCode)}&accountName=${encodeURIComponent(s.bankHolder)}&amount=${amount}`;
-};
+// `acc` = tài khoản đích đã giải quyết (panel active, hoặc .env fallback).
+const vietQrUrl = (acc, amount, transferCode) =>
+    `https://api.vietqr.io/image/${acc.bankCode}-${acc.bankAccount}-compact.png?addInfo=${encodeURIComponent(transferCode)}&accountName=${encodeURIComponent(acc.bankHolder)}&amount=${amount}`;
 
 // BANK_CODE là mã chữ (MB, VCB, ...) như link VietQR vẫn nhận; chuỗi QR cần BIN
 // 6 số. Tra một lần trong danh sách ngân hàng của VietQR rồi giữ cho cả tiến
@@ -73,26 +73,28 @@ const _payload = (bin, account, amount, addInfo) => {
 };
 
 /**
- * Ảnh QR chuyển `amount` đồng với nội dung `transferCode`.
- * @returns {Promise<{qrUrl: string, qrFiles: Array<{attachment: Buffer, name: string}>}>}
- *   qrUrl cho ảnh embed, qrFiles cho `files` của tin nhắn (rỗng khi vẽ hỏng).
+ * Ảnh QR chuyển `amount` đồng với nội dung `transferCode`. Tài khoản đích lấy
+ * từ panel (Pricing → Payment account), lùi về .env khi panel không với tới.
+ * @returns {Promise<{qrUrl: string, qrFiles: Array<{attachment: Buffer, name: string}>, account: {bankCode: string, bankAccount: string, bankHolder: string}}>}
+ *   qrUrl cho ảnh embed, qrFiles cho `files` của tin nhắn (rỗng khi vẽ hỏng),
+ *   account = tài khoản đã dùng (bên gọi lưu vào đơn để embed hiện đúng tài khoản).
  */
 const vietQr = async (client, amount, transferCode) => {
-    const s = client.configs.settings;
+    const acc = await paymentAccount(client);
     try {
-        const bin = await _binOf(s.bankCode);
-        const attachment = await QRCode.toBuffer(_payload(bin, String(s.bankAccount).trim(), amount, transferCode), {
+        const bin = await _binOf(acc.bankCode);
+        const attachment = await QRCode.toBuffer(_payload(bin, String(acc.bankAccount).trim(), amount, transferCode), {
             type: "png",
             errorCorrectionLevel: "M",
             width: 512,
             margin: 2,
             color: { dark: "#000000ff", light: "#ffffffff" },
         });
-        return { qrUrl: `attachment://${NAME}`, qrFiles: [{ attachment, name: NAME }] };
+        return { qrUrl: `attachment://${NAME}`, qrFiles: [{ attachment, name: NAME }], account: acc };
     } catch (e) {
-        const url = vietQrUrl(client, amount, transferCode);
+        const url = vietQrUrl(acc, amount, transferCode);
         console.error(`[vietQr] Không vẽ được mã QR (${transferCode}), dùng link ${url}:`, e.message);
-        return { qrUrl: url, qrFiles: [] };
+        return { qrUrl: url, qrFiles: [], account: acc };
     }
 };
 
